@@ -1,237 +1,178 @@
 # EFIF — Environmental Forensic Intelligence Framework
-
-A high-fidelity **interactive prototype** of a future environmental digital-forensics command
-center. EFIF brings together satellites, drones, GIS, environmental sensors, chemical
-laboratories, eDNA and AI — and helps investigators turn scattered environmental evidence
-into one clear, defensible picture.
-
-> **Prototype only.** All data is mock, all integrations are simulated, and there is no
-> backend or database. It is designed to look and feel like a serious environmental
-> technology product, not to perform real analysis.
-
-
-## Getting started
-
+ 
+An end-to-end geospatial, OSINT, and forensic evidence platform uniting satellite imagery, drone telemetry, IoT sensors, laboratory analytics, and AI synthesis into a single defensible intelligence command center.
+ 
+---
+ 
+## Core Capabilities
+ 
+* **Command Dashboard & Live Telemetry:** Real-time situational awareness featuring live KPI sparklines, active threat monitoring, investigation timelines, and Socket.IO event streaming.
+* **Map & GIS Command Center:** Interactive PostGIS-backed geospatial mapping with spatial proximity queries (`ST_DWithin`), incident perimeter boundaries, and multi-layer OSIRIS overlays (Maritime AIS, OpenSky ADS-B air radar, CCTV nodes, USGS seismic epicenters, submarine cables, and solar day/night terminators).
+* **Cryptographic Evidence Vault:** Client-side SHA-256 hashing via the Web Crypto API paired with direct-to-S3 presigned URL uploads, tamper detection, and immutable chain-of-custody audit logging.
+* **Incident Intake & Case Management:** Register environmental incidents with geospatial coordinates, severity levels, direct file attachments, and localized OSINT/cadastral reconnaissance drawers.
+* **OSINT Directory & OSIRIS Recon Toolkit:** Curated catalog of GeoINT, cadastral, corporate, and environmental databases with an embedded iFrame viewer, 3D OSIRIS command globe launcher, and active server-side reconnaissance tools (DNS, SSL/TLS certificate inspection, RDAP/WHOIS, and IP intelligence).
+* **Automated Threat Detector Worker:** Background polling engine evaluating local PostGIS spatial intrusions, chemical sensor threshold breaches, USGS seismic feeds, and high-speed maritime vessel anomalies with deduplicated real-time alerts.
+* **AI Forensic Synthesis & Court-Ready PDF Reports:** Generates composite risk scores (0–100), uncertainty flags, and executive narratives (with optional OpenAI GPT-4o-mini or Google Gemini 2.5 Flash enhancement), exporting formatted A4 legal investigation PDFs via Puppeteer with embedded Leaflet maps and Rule 902(11) verification seals.
+* **Advanced Analytics & AI Forecasting:** Longitudinal pollution trend visualizations, 14-day ML anomaly forecasts, and hydrodynamic water basin flow dispersion charts.
+* **Role-Based Access Control (RBAC):** JWT authentication supporting Field Investigators, Lead Analysts, Regional Directors, and System Administrators.
+---
+ 
+## Tech Stack
+ 
+### Frontend
+ 
+* **Framework:** React 18 + TypeScript + Vite
+* **Styling & Animation:** Tailwind CSS v4, Framer Motion, Lucide Icons
+* **State & Data Fetching:** TanStack React Query, React Router, Socket.IO Client
+* **Mapping & Visualization:** Leaflet, Recharts
+### Backend
+ 
+* **Runtime & Framework:** Node.js, Express 5, TypeScript (`tsx`)
+* **Database & Spatial Engine:** PostgreSQL with PostGIS (`pg`)
+* **Storage:** AWS S3 / S3-compatible object storage (`@aws-sdk/client-s3`, `@aws-sdk/s3-request-presigner`)
+* **Realtime & Workers:** Socket.IO, background Threat Detector interval worker
+* **AI & Reporting:** OpenAI API / Google Gemini API, Puppeteer (headless PDF generation)
+* **Security:** JWT (`jsonwebtoken`), `bcryptjs`, SHA-256 integrity hashing
+---
+ 
+## Repository Structure
+ 
+```text
+├── backend/
+│   ├── src/
+│   │   ├── controllers/       # Authentication & request handlers
+│   │   ├── middleware/        # JWT verification & RBAC authorization
+│   │   ├── routes/            # REST endpoints (auth, evidence, osint, reports)
+│   │   ├── services/          # AI narrative synthesis & Puppeteer PDF engine
+│   │   ├── types/             # Express & domain TypeScript definitions
+│   │   ├── utils/             # Audit logger, auth helpers, S3 presigned URL client
+│   │   ├── workers/           # Automated spatial & OSIRIS threat detector
+│   │   ├── db.ts              # PostgreSQL connection pool
+│   │   ├── schema.sql         # PostGIS database schema
+│   │   ├── seed_osint.ts      # OSINT directory & tracking table seeder
+│   │   ├── server.ts          # Express & Socket.IO server entry point
+│   │   └── socket.ts          # Realtime WebSocket event emitter
+│   ├── package.json
+│   └── tsconfig.json
+├── src/
+│   ├── components/
+│   │   ├── auth/              # AuthShell layout
+│   │   ├── dashboard/         # Modals, maps, AI risk gauge, OSIRIS layer selector
+│   │   ├── layout/            # Shell, Sidebar, TopBar, SDG Panel, BackgroundFX
+│   │   └── ui/                # Reusable glassmorphic primitives & OSINT iFrame modal
+│   ├── context/               # AuthContext, SearchContext, ToastContext
+│   ├── hooks/                 # React Query hooks for alerts, evidence, incidents, GIS
+│   ├── lib/                   # API client, auth session storage, Socket.IO client
+│   ├── pages/                 # Dashboard, Incidents, MapGis, EvidenceVault, DataSources, Analytics, Reports, AlertsCenter, Users, Settings, Login, Register
+│   ├── types/                 # Frontend TypeScript interfaces
+│   ├── utils/                 # API wrapper & client-side SHA-256 S3 upload pipeline
+│   ├── App.tsx
+│   ├── index.css
+│   └── main.tsx
+├── index.html
+├── package.json
+├── tsconfig.json
+└── vite.config.ts
+```
+ 
+---
+ 
+## Getting Started
+ 
+### Prerequisites
+ 
+* Node.js v18+
+* PostgreSQL v14+ with the PostGIS extension enabled
+* S3-compatible object storage (AWS S3, Supabase Storage, or MinIO) for the Evidence Vault
+### 1. Database & Backend Setup
+ 
+Navigate to the backend directory and install dependencies:
+ 
 ```bash
+cd backend
 npm install
+```
+ 
+Create a `backend/.env` file with the following environment variables:
+ 
+```env
+PORT=5000
+DATABASE_URL=postgresql://user:password@localhost:5432/efif_db
+JWT_SECRET=your_jwt_secret_key
+ 
+# S3 Object Storage (Evidence Vault)
+S3_ENDPOINT=https://s3.ap-south-1.amazonaws.com
+AWS_REGION=ap-south-1
+S3_BUCKET_NAME=efif-evidence-vault
+AWS_ACCESS_KEY_ID=your_access_key
+AWS_SECRET_ACCESS_KEY=your_secret_key
+ 
+# Optional AI Narrative Enhancement (falls back to deterministic engine if omitted)
+OPENAI_API_KEY=sk-...
+GEMINI_API_KEY=AIza...
+```
+ 
+Initialize the PostGIS schema and seed the OSINT Directory tools:
+ 
+```bash
+psql "$DATABASE_URL" -f src/schema.sql
+npx tsx src/seed_osint.ts
+```
+ 
+Start the backend development server:
+ 
+```bash
 npm run dev
 ```
-
-Open the printed URL (default http://localhost:5173).
-
-### Demo account
-
-| Field    | Value          |
-| -------- | -------------- |
-| Email    | `demo@efif.com` |
-| Password | `demo123`      |
-
-You can also register a new account — it is stored locally (localStorage) so you can sign
-in with it immediately after.
-
-
-## What's inside
-
-  handling and simulated latency. Structured so a real backend can replace it
-  (`src/lib/auth.ts` is the single seam: swap `authenticate`, `createAccount` and the
-  session helpers for real API calls).
-  - 5 animated KPI cards with counters and sparklines
-  - Custom SVG incident map (river network, protected area, roads) with zoom, layer
-    toggle, legend and clickable risk markers
-  - Featured incident card (EFIF-0017) with animated AI risk gauge (87/100 · HIGH),
-    contributor bars, and working quick actions
-  - Six evidence cards that open chain-of-custody detail modals (with Recharts
-    laboratory/historical charts)
-  - Recent alerts (with detail modal), staggered investigation timeline, platform
-    integration grid (Satellite · Drone · eDNA Lab · Sensors · AI · GIS)
-  Evidence Vault, Data Sources, Analytics & AI, Reports, Alerts, Users & Roles, Settings)
-  all rendered locally (no external map or image dependencies)
-
-## Tech stack
-
-React 19 · TypeScript · Vite · Tailwind CSS v4 · React Router 7 · Framer Motion ·
-Lucide React · Recharts
-
-## Structure
-
-```
-src/
-├── components/
-│   ├── layout/        # Shell, TopBar, Sidebar, background FX, SDG panel
-│   ├── dashboard/     # KPI, map, incident, gauge, evidence, alerts, timeline, modals
-│   ├── auth/          # AuthShell (shared login/register frame)
-│   └── ui/            # GlassCard, Button, Badge, Modal, Icon, counters, toasts…
-├── pages/             # Login, Register, Dashboard, Placeholder
-├── data/mock.ts       # All mock data (kept separate from UI)
-├── types/             # Shared types
-├── hooks/             # usePersistentState, useClickOutside
-├── context/           # Auth, Toast, Search providers
-└── lib/auth.ts        # Mock auth service (backend-swappable)
-```
-
-## Scripts
-
-| Command              | Purpose                     |
-| -------------------- | --------------------------- |
-| `npm run dev`        | Start the Vite dev server   |
-| `npm run build`      | Type-check and build        |
-| `npm run typecheck`  | TypeScript check only       |
-| `npm run preview`    | Serve the production build  |
- # EFIF - Environmental Forensic Intelligence Framework
-
- EFIF is a high-fidelity React prototype for an environmental forensic intelligence command center. It presents mock satellite, drone, GIS, sensor, laboratory, eDNA, and AI evidence in a unified investigation dashboard.
-
- > This is an interactive frontend prototype. It uses simulated data and local browser storage; it does not perform real environmental analysis or connect to a production backend.
-
- ## Features
-
- - Login and registration flows with client-side validation, loading states, and simulated latency.
- - Demo account support and locally persisted sessions and registered users.
- - Responsive command dashboard for the Bengaluru operational theatre.
- - Animated KPI cards for incidents, investigations, evidence, alerts, and resolved cases.
- - Self-contained SVG incident map with risk markers, zoom, labels, legend, and recenter controls.
- - Featured incident view for case `EFIF-0017`, including an animated composite risk score of `87/100`.
- - Evidence summary with six evidence types, chain-of-custody details, and Recharts laboratory or historical charts.
- - Recent alert list with filtering, detail modals, and client-side acknowledgment state.
- - Global search across the dashboard evidence and alert data.
- - Notifications dropdown, profile menu, logout, toast messages, and responsive collapsible navigation.
- - Simulated add-evidence, report-generation, download, and case-sharing interactions.
- - Coming-soon routes for the planned Incidents, Map & GIS, Evidence Vault, Data Sources, Analytics & AI, Reports, Alerts, Users & Roles, and Settings modules.
-
- ## Tech Stack
-
- ### Frontend
-
- - React 19
- - TypeScript with strict compiler settings
- - Vite 8
- - Tailwind CSS v4
- - React Router 7
-
- ### Backend
-
- - No backend server is included.
- - Authentication and account handling are implemented as client-side mock service functions in `src/lib/auth.ts`.
-
- ### Database
-
- - No database is included.
- - Demo accounts, registered users, sessions, and sidebar preference are stored in browser `localStorage`.
-
- ### Tools and Libraries
-
- - Framer Motion for animation and route transitions
- - Lucide React for icons
- - Recharts for evidence charts
- - Vite React and Tailwind Vite plugins
- - npm for dependency management and scripts
-
- ## Project Structure
-
- ```text
- .
- ├── index.html                 # HTML entry point and metadata
- ├── package.json               # Dependencies and npm scripts
- ├── package-lock.json          # Locked dependency tree
- ├── tsconfig.json              # TypeScript configuration
- ├── vite.config.ts             # Vite, React, and Tailwind configuration
- ├── src/
- │   ├── main.tsx               # React entry point and providers
- │   ├── App.tsx                # Routes and protected-route handling
- │   ├── index.css              # Tailwind theme and application styles
- │   ├── pages/                 # Login, Register, Dashboard, and placeholders
- │   ├── components/
- │   │   ├── auth/              # Shared authentication layout
- │   │   ├── dashboard/         # Dashboard panels, map, evidence, alerts, and modals
- │   │   ├── layout/            # Shell, sidebar, top bar, and background effects
- │   │   └── ui/                # Reusable buttons, cards, badges, modals, and controls
- │   ├── context/               # Authentication, search, and toast providers
- │   ├── data/mock.ts            # Static dashboard and module data
- │   ├── hooks/                 # Click-outside and persistent-state hooks
- │   ├── lib/auth.ts            # Mock authentication and local session service
- │   └── types/index.ts          # Shared TypeScript domain types
- └── .gitignore
- ```
-
- ## How It Works
-
- The app starts in `src/main.tsx`, where React is mounted inside `BrowserRouter`, `ToastProvider`, and `AuthProvider`. `App.tsx` defines the login, registration, dashboard, protected routes, and placeholder module routes.
-
- After authentication, `RequireAuth` restores or checks the simulated session and renders the dashboard shell. Dashboard components read static records from `src/data/mock.ts`; local React state controls filters, modals, map controls, notifications, acknowledgments, and simulated workflows. The authentication service reads and writes user and session data through `localStorage` rather than making API requests.
-
- The map and visual thumbnails are rendered locally with SVG. There are no external map tiles, image assets, API clients, server routes, or database queries.
-
- ## Getting Started
-
- ### Prerequisites
-
- - Node.js with npm installed
-
- ### Installation
-
- ```bash
- npm install
- ```
-
- No environment variables or database setup are required.
-
- ### Run the development server
-
- ```bash
- npm run dev
- ```
-
- Open the URL printed by Vite. The configured default is `http://localhost:5173`.
-
- ### Verify or build the project
-
- ```bash
- npm run typecheck
- npm run build
- npm run preview
- ```
-
- `npm run build` runs the TypeScript build followed by the Vite production build. `npm run preview` serves the generated production build locally.
-
- ## Usage
-
- 1. Open the development URL.
- 2. Sign in with the demo account:
-
-    - Email: `demo@efif.com`
-    - Password: `demo123`
-
- 3. Explore the dashboard KPI cards, incident map, evidence records, alerts, timeline, and integration status.
- 4. Use the top-bar search to filter evidence and alerts, or use the sidebar to open the available module routes.
- 5. Open the featured incident actions to view evidence, simulate adding evidence, simulate report generation, or simulate sharing a case.
- 6. Registering a new account stores the account locally in the current browser and allows it to be used for a later sign-in.
-
- ## Screenshots
-
- ![alt text](image.png) login page
- <video controls src="demo.mp4" title="Title"></video>
- ![alt text](image-1.png)
- ![alt text](image-2.png)
- ![alt text](image-3.png)
  
-
- ## Current Limitations
-
- - Dashboard records are static mock data and are not loaded from external sources.
- - There is no backend, database, real API integration, authorization service, or multi-user synchronization.
- - Passwords are stored in browser `localStorage` for demonstration purposes and are not suitable for production authentication.
- - Evidence upload uses a simulated filename and timer; it does not read or transmit files.
- - Report generation and PDF download are simulated toast interactions; no file is generated.
- - Case sharing and invitations update only in-memory component state.
- - Several sidebar destinations intentionally render a Coming Soon placeholder instead of a working module.
- - The map is a local SVG illustration rather than a GIS map with real geographic data or measurement tools.
-
- ## Future Improvements
-
- - Add a backend API and database for incidents, evidence, alerts, users, and audit history.
- - Replace mock authentication with secure server-side authentication and role-based authorization.
- - Add real satellite, drone, sensor, GIS, laboratory, and eDNA ingestion services.
- - Implement durable chain-of-custody records, file uploads, report export, and case collaboration.
- - Build the currently placeholder modules and add automated tests for core workflows.
- - Split large production bundles with route-level code splitting.
-
+The API and Socket.IO server will start on `http://localhost:5000`.
+ 
+### 2. Frontend Setup
+ 
+From the repository root, install dependencies:
+ 
+```bash
+npm install
+```
+ 
+Optionally configure a `.env` file in the root directory:
+ 
+```env
+VITE_API_URL=http://localhost:5000/api
+VITE_SOCKET_URL=http://localhost:5000
+VITE_S3_ENDPOINT=https://s3.ap-south-1.amazonaws.com
+```
+ 
+Start the Vite development server:
+ 
+```bash
+npm run dev
+```
+ 
+---
+ 
+## Key API Endpoints
+ 
+| Method | Endpoint                        | Description                                                  |
+| ------ | ------------------------------- | ------------------------------------------------------------ |
+| POST   | `/api/auth/register`            | Register a new investigator, analyst, or admin account       |
+| POST   | `/api/auth/login`               | Authenticate user and receive a 24h JWT token                |
+| GET    | `/api/incidents`                | Retrieve all environmental incidents                         |
+| POST   | `/api/incidents`                | Register a new incident with PostGIS coordinates             |
+| POST   | `/api/evidence/upload-url`      | Generate a presigned S3 PUT URL for direct client upload     |
+| POST   | `/api/evidence`                 | Record evidence metadata and SHA-256 hash in the vault       |
+| GET    | `/api/osint/tools`              | Fetch cataloged GeoINT, cadastral, and registry tools        |
+| POST   | `/api/osint/recon/:type`        | Run server-side `dns`, `ssl`, `whois`, or `ip` reconnaissance |
+| GET    | `/api/osint/flights`            | Query live OpenSky ADS-B aircraft within a radius            |
+| GET    | `/api/osint/vessels`            | Query live maritime AIS vessel telemetry                     |
+| GET    | `/api/osint/spatial`            | Run PostGIS `ST_DWithin` proximity search on OSINT logs      |
+| GET    | `/api/reports/:incident_id`     | Generate AI-synthesized forensic report & risk score         |
+| GET    | `/api/reports/:incident_id/pdf` | Export a court-ready A4 PDF report with embedded map         |
+| GET    | `/api/alerts`                   | List automated threat detector & seismic/naval alerts        |
+ 
+---
+ 
+## SDG Alignment
+ 
+EFIF supports environmental enforcement and institutional accountability aligned with UN Sustainable Development Goals 6, 13, 14, 15, 16, and 17.
+ 

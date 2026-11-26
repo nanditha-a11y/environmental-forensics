@@ -6,6 +6,7 @@ import { pool } from './db';
 import authRoutes from './routes/authRoutes';
 import evidenceRoutes from './routes/evidenceRoutes';
 import osintRoutes from './routes/osintRoutes';
+import reportRoutes from './routes/reportRoutes';
 import { authenticateJWT, authorizeRoles, AuthenticatedRequest } from './middleware/authMiddleware';
 import { initSocket, emitRealtimeEvent } from './socket';
 import { startThreatDetector } from './workers/threatDetector';
@@ -28,6 +29,7 @@ initSocket(httpServer);
 app.use('/api/auth', authRoutes);
 app.use('/api/evidence', evidenceRoutes);
 app.use('/api/osint', osintRoutes);
+app.use('/api/reports', reportRoutes);
 
 // -----------------------------------------------------------------------------
 // CORE & SPATIAL API ROUTES

@@ -1,6 +1,27 @@
-import { ArrowLeft, ChevronRight, ShieldCheck, Loader2, AlertTriangle, History, Download, ExternalLink, FileText } from 'lucide-react';
-import { useEffect, useState } from 'react';
-import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import React, { useEffect, useState } from 'react';
+import {
+  ArrowLeft,
+  ChevronRight,
+  ShieldCheck,
+  Loader2,
+  AlertTriangle,
+  History,
+  Download,
+  ExternalLink,
+  FileText,
+} from 'lucide-react';
+import {
+  Area,
+  AreaChart,
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
 import { useEvidence } from '../../hooks/useEvidence';
 import type { EvidenceItem } from '../../types';
 import { Badge } from '../ui/Badge';
@@ -66,7 +87,15 @@ function EvidenceChart({ item }: { item: EvidenceItem }) {
         <XAxis dataKey="label" tick={{ fill: '#7fa5bf', fontSize: 10.5 }} axisLine={false} tickLine={false} />
         <YAxis tick={{ fill: '#7fa5bf', fontSize: 10 }} axisLine={false} tickLine={false} />
         <Tooltip contentStyle={tooltipStyle} />
-        <Area type="monotone" dataKey="value" stroke="#34d399" strokeWidth={2} fill="url(#ev-history)" isAnimationActive animationDuration={1400} />
+        <Area
+          type="monotone"
+          dataKey="value"
+          stroke="#34d399"
+          strokeWidth={2}
+          fill="url(#ev-history)"
+          isAnimationActive
+          animationDuration={1400}
+        />
       </AreaChart>
     </ResponsiveContainer>
   );
@@ -83,19 +112,16 @@ function EvidenceDetail({ item, onBack }: { item: EvidenceItem; onBack?: () => v
   const [verificationResult, setVerificationResult] = useState<VerificationResult | null>(null);
   const [verifyError, setVerifyError] = useState<string | null>(null);
 
-  // Signed URL State
   const [presignedUrl, setPresignedUrl] = useState<string | null>(null);
   const [loadingUrl, setLoadingUrl] = useState<boolean>(false);
   const [downloading, setDownloading] = useState<boolean>(false);
 
-  // Audit Logs State
   const [logs, setLogs] = useState<AuditLog[]>([]);
   const [loadingLogs, setLoadingLogs] = useState<boolean>(false);
 
   const rawFileUrl = rawItem.file_url;
   const mimeType = rawItem.mime_type;
 
-  // Fetch signed S3 URL
   useEffect(() => {
     const fetchSignedUrl = async () => {
       if (!item.id || !rawFileUrl) return;
@@ -125,16 +151,16 @@ function EvidenceDetail({ item, onBack }: { item: EvidenceItem; onBack?: () => v
 
   const activeMediaUrl = presignedUrl || rawFileUrl;
 
-  const isImage = 
-    mimeType?.startsWith('image/') || 
+  const isImage =
+    mimeType?.startsWith('image/') ||
     (rawFileUrl && /\.(jpg|jpeg|png|webp|gif|svg)(\?.*)?$/i.test(rawFileUrl));
 
-  const isVideo = 
-    mimeType?.startsWith('video/') || 
+  const isVideo =
+    mimeType?.startsWith('video/') ||
     (rawFileUrl && /\.(mp4|webm|ogg)(\?.*)?$/i.test(rawFileUrl));
 
-  const isAudio = 
-    mimeType?.startsWith('audio/') || 
+  const isAudio =
+    mimeType?.startsWith('audio/') ||
     (rawFileUrl && /\.(mp3|wav|ogg)(\?.*)?$/i.test(rawFileUrl));
 
   const fetchLogs = async () => {
@@ -177,7 +203,6 @@ function EvidenceDetail({ item, onBack }: { item: EvidenceItem; onBack?: () => v
     }
   };
 
-  // Direct Blob Fetch & Download
   const handleDownload = async () => {
     if (!activeMediaUrl) return;
     setDownloading(true);
@@ -185,13 +210,13 @@ function EvidenceDetail({ item, onBack }: { item: EvidenceItem; onBack?: () => v
       const response = await fetch(activeMediaUrl);
       const blob = await response.blob();
       const blobUrl = window.URL.createObjectURL(blob);
-      
+
       const link = document.createElement('a');
       link.href = blobUrl;
-      link.download = item.title ? `${item.title.replace(/\s+/g, '_')}` : 'evidence-file';
+      link.download = item.title ? item.title.replace(/\s+/g, '_') : 'evidence-file';
       document.body.appendChild(link);
       link.click();
-      
+
       document.body.removeChild(link);
       window.URL.revokeObjectURL(blobUrl);
     } catch (err) {
@@ -219,7 +244,6 @@ function EvidenceDetail({ item, onBack }: { item: EvidenceItem; onBack?: () => v
         </Badge>
       </div>
 
-      {/* Glass Preview Panel - Dynamic Signed S3 Media Preview */}
       <div className="glass relative flex min-h-[160px] w-full flex-col items-center justify-center rounded-xl p-3">
         {loadingUrl ? (
           <div className="flex flex-col items-center justify-center py-8 text-center">
@@ -234,6 +258,9 @@ function EvidenceDetail({ item, onBack }: { item: EvidenceItem; onBack?: () => v
                   src={activeMediaUrl!}
                   alt={item.title}
                   className="max-h-64 w-full object-contain rounded"
+                  onError={(e) => {
+                    (e.target as HTMLElement).style.display = 'none';
+                  }}
                 />
               </div>
             )}
@@ -260,7 +287,6 @@ function EvidenceDetail({ item, onBack }: { item: EvidenceItem; onBack?: () => v
               </div>
             )}
 
-            {/* Direct File Action Bar */}
             <div className="flex items-center justify-between border-t border-white/10 pt-2 text-[11px]">
               <span className="font-mono text-slate-400">
                 {rawItem.file_size ? `${(rawItem.file_size / (1024 * 1024)).toFixed(2)} MB` : 'Secure Cloud Object'}
@@ -294,7 +320,6 @@ function EvidenceDetail({ item, onBack }: { item: EvidenceItem; onBack?: () => v
         )}
       </div>
 
-      {/* Description Section */}
       <div className="glass rounded-xl p-3.5">
         <p className="text-[10px] font-bold tracking-[0.1em] text-slate-400 uppercase mb-1">Description</p>
         <p className="text-[12.5px] leading-relaxed text-slate-200 whitespace-pre-wrap">
@@ -302,7 +327,6 @@ function EvidenceDetail({ item, onBack }: { item: EvidenceItem; onBack?: () => v
         </p>
       </div>
 
-      {/* Glass Grid Cards */}
       <div className="grid grid-cols-2 gap-3">
         {detailsList.map((d: any, idx: number) => (
           <div key={d.label || idx} className="glass rounded-xl p-3">
@@ -321,12 +345,13 @@ function EvidenceDetail({ item, onBack }: { item: EvidenceItem; onBack?: () => v
         </div>
       )}
 
-      {/* Glass Verification Banner & Interactive Action */}
-      <div className={`glass flex flex-col gap-2.5 rounded-xl border p-3 ${
-        verificationResult?.status === 'TAMPERED'
-          ? 'border-rose-500/30 bg-rose-500/10'
-          : 'border-emerald-500/20 bg-emerald-500/5'
-      }`}>
+      <div
+        className={`glass flex flex-col gap-2.5 rounded-xl border p-3 ${
+          verificationResult?.status === 'TAMPERED'
+            ? 'border-rose-500/30 bg-rose-500/10'
+            : 'border-emerald-500/20 bg-emerald-500/5'
+        }`}
+      >
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5">
             {verificationResult?.status === 'TAMPERED' ? (
@@ -335,7 +360,10 @@ function EvidenceDetail({ item, onBack }: { item: EvidenceItem; onBack?: () => v
               <Icon name="check" className="h-4 w-4 shrink-0 text-emerald-400" />
             )}
             <p className="text-[11.5px] text-slate-300">
-              Chain of custody · <span className="font-semibold text-white">{item.metaValue || rawItem.location || 'Locker B-12 (Central Lab)'}</span>
+              Chain of custody ·{' '}
+              <span className="font-semibold text-white">
+                {item.metaValue || rawItem.location || 'Locker B-12 (Central Lab)'}
+              </span>
             </p>
           </div>
 
@@ -358,12 +386,15 @@ function EvidenceDetail({ item, onBack }: { item: EvidenceItem; onBack?: () => v
           </button>
         </div>
 
-        {/* Dynamic Hash Result Breakdown */}
         {verificationResult && (
           <div className="mt-1 space-y-1 border-t border-white/10 pt-2 text-[10.5px] font-mono">
             <div className="flex justify-between text-slate-400">
               <span>Status:</span>
-              <span className={verificationResult.isIntegrityIntact ? 'font-bold text-emerald-400' : 'font-bold text-rose-400'}>
+              <span
+                className={
+                  verificationResult.isIntegrityIntact ? 'font-bold text-emerald-400' : 'font-bold text-rose-400'
+                }
+              >
                 {verificationResult.status} ({verificationResult.isIntegrityIntact ? 'Checksum Match' : 'Mismatch Detected'})
               </span>
             </div>
@@ -381,7 +412,6 @@ function EvidenceDetail({ item, onBack }: { item: EvidenceItem; onBack?: () => v
         )}
       </div>
 
-      {/* Audit Log Timeline / Chain of Custody */}
       <div className="glass rounded-xl border border-white/10 p-3.5 space-y-2.5">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2 text-slate-300">
@@ -402,7 +432,9 @@ function EvidenceDetail({ item, onBack }: { item: EvidenceItem; onBack?: () => v
                   <span className="text-[10px] text-slate-400">{new Date(log.created_at).toLocaleString()}</span>
                 </div>
                 <div className="mt-1 text-[11px] text-slate-400">
-                  <span>By: <strong className="text-slate-300">{log.performed_by}</strong></span>
+                  <span>
+                    By: <strong className="text-slate-300">{log.performed_by}</strong>
+                  </span>
                   {log.ip_address && <span className="ml-2">| IP: {log.ip_address}</span>}
                 </div>
               </div>
@@ -433,7 +465,7 @@ export function EvidenceModal({ open, onClose, title, subtitle, initialItem = nu
 
   const rawSelected = selected as any;
   const modalTitle = selected ? selected.title : (title ?? 'EV-2026-001');
-  const modalSubtitle = selected 
+  const modalSubtitle = selected
     ? `${rawSelected.meta || 'Chain of Custody'} · ${rawSelected.metaValue || rawSelected.location || 'Locker B-12 (Central Lab)'}`
     : (subtitle ?? 'Chain of Custody · Locker B-12 (Central Lab)');
 
@@ -470,3 +502,5 @@ export function EvidenceModal({ open, onClose, title, subtitle, initialItem = nu
     </Modal>
   );
 }
+
+export default EvidenceModal;

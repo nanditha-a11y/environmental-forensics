@@ -7,20 +7,17 @@ import { useAuth } from './context/AuthContext';
 import { Icon } from './components/ui/Icon';
 import Dashboard from './pages/Dashboard';
 import Login from './pages/Login';
-import Placeholder from './pages/Placeholder';
 import Register from './pages/Register';
 import EvidenceVaultPage from './pages/EvidenceVaultPage';
 import DataSourcesPage from './pages/DataSourcesPage';
 import AlertsCenterPage from './pages/AlertsCenterPage';
 import IncidentsPage from './pages/IncidentsPage';
+import MapGisPage from './pages/MapGisPage';
+import ReportsPage from './pages/ReportsPage';
+import AnalyticsPage from './pages/AnalyticsPage';
+import UsersPage from './pages/UsersPage';
+import SettingsPage from './pages/SettingsPage';
 import { socket } from './lib/socket';
-
-// Static placeholder routes for modules remaining in development
-const MODULE_ROUTES = [
-  { path: '/spatial', key: 'spatial' },
-  { path: '/reports', key: 'reports' },
-  { path: '/settings', key: 'settings' },
-];
 
 function AuthSplash() {
   return (
@@ -52,19 +49,15 @@ function AnimatedRoutes() {
   const queryClient = useQueryClient();
 
   useEffect(() => {
-    // Socket.IO Realtime Listeners
-    socket.on('EVIDENCE_HASHED', (data) => {
-      console.log('⚡ Realtime Event Received [EVIDENCE_HASHED]:', data);
+    socket.on('EVIDENCE_HASHED', () => {
       queryClient.invalidateQueries({ queryKey: ['evidence'] });
     });
 
-    socket.on('INCIDENT_CREATED', (data) => {
-      console.log('⚡ Realtime Event Received [INCIDENT_CREATED]:', data);
+    socket.on('INCIDENT_CREATED', () => {
       queryClient.invalidateQueries({ queryKey: ['incidents'] });
     });
 
-    socket.on('ALERT_TRIGGERED', (data) => {
-      console.log('⚡ Realtime Event Received [ALERT_TRIGGERED]:', data);
+    socket.on('ALERT_TRIGGERED', () => {
       queryClient.invalidateQueries({ queryKey: ['alerts'] });
     });
 
@@ -95,6 +88,24 @@ function AnimatedRoutes() {
           element={
             <RequireAuth>
               <Page><IncidentsPage /></Page>
+            </RequireAuth>
+          }
+        />
+
+        <Route
+          path="/map"
+          element={
+            <RequireAuth>
+              <Page><MapGisPage /></Page>
+            </RequireAuth>
+          }
+        />
+
+        <Route
+          path="/spatial"
+          element={
+            <RequireAuth>
+              <Page><MapGisPage /></Page>
             </RequireAuth>
           }
         />
@@ -135,17 +146,41 @@ function AnimatedRoutes() {
           }
         />
 
-        {MODULE_ROUTES.map((mod) => (
-          <Route
-            key={mod.path}
-            path={mod.path}
-            element={
-              <RequireAuth>
-                <Page><Placeholder moduleKey={mod.key} /></Page>
-              </RequireAuth>
-            }
-          />
-        ))}
+        <Route
+          path="/reports"
+          element={
+            <RequireAuth>
+              <Page><ReportsPage /></Page>
+            </RequireAuth>
+          }
+        />
+
+        <Route
+          path="/analytics"
+          element={
+            <RequireAuth>
+              <Page><AnalyticsPage /></Page>
+            </RequireAuth>
+          }
+        />
+
+        <Route
+          path="/users"
+          element={
+            <RequireAuth>
+              <Page><UsersPage /></Page>
+            </RequireAuth>
+          }
+        />
+
+        <Route
+          path="/settings"
+          element={
+            <RequireAuth>
+              <Page><SettingsPage /></Page>
+            </RequireAuth>
+          }
+        />
 
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

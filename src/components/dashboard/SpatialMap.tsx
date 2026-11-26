@@ -3,7 +3,7 @@ import { MapContainer, TileLayer, Marker, Popup, Circle, GeoJSON, useMapEvents }
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Plus, Minus, Layers, Locate, X, Check, Target, Camera, Video, Plane, Ship, Activity } from 'lucide-react';
+import { Plus, Minus, Locate, X, Target, Camera, Video } from 'lucide-react';
 import { useToast } from '../../context/ToastContext';
 import { Badge } from '../ui/Badge';
 import { Icon } from '../ui/Icon';
@@ -12,6 +12,7 @@ import { useIncidents } from '../../hooks/useIncidents';
 import { useEvidence } from '../../hooks/useEvidence';
 import { useMonitoringSites, useNearbyEvidence } from '../../hooks/useSpatialData';
 import { apiFetch } from '../../utils/api';
+import { OSIRISLayerSelector, OSIRISLayerState } from './OSIRISLayerSelector';
 
 // Haversine distance formula (in km)
 const calculateDistanceKm = (lat1: number, lon1: number, lat2: number, lon2: number) => {
@@ -102,9 +103,10 @@ const createCctvMarker = () => {
 };
 
 const createOsintMarker = (targetType: string) => {
-  const isAircraft = targetType === 'AIRCRAFT' || targetType === 'flight' || targetType === 'FLIGHT';
-  const color = isAircraft ? '#a855f7' : '#06b6d4';
-  const symbol = isAircraft ? '✈' : '🚢';
+  const isAircraft = targetType === 'AIRCRAFT' || targetType === 'flight' || targetType === 'FLIGHT' || targetType === 'sdk_air';
+  const isQuake = targetType === 'earthquakes' || targetType === 'SEISMIC';
+  const color = isAircraft ? '#a855f7' : isQuake ? '#f43f5e' : '#06b6d4';
+  const symbol = isAircraft ? '✈' : isQuake ? '⚡' : '🚢';
 
   return L.divIcon({
     className: 'custom-osint-marker',
@@ -155,6 +157,7 @@ const legendItems = [
   { label: 'CCTV Stream', color: '#0ea5e9' },
   { label: 'OSINT Aircraft', color: '#a855f7' },
   { label: 'OSINT Vessel', color: '#06b6d4' },
+  { label: 'Seismic Hazard', color: '#f43f5e' },
 ];
 
 const MapClickHandler = ({ onMapClick }: { onMapClick: (lat: number, lng: number) => void }) => {
@@ -205,18 +208,32 @@ export const SpatialMap: React.FC<SpatialMapProps> = ({
 
   const [selected, setSelected] = useState<any | null>(safeIncidents[0] || null);
 
-  // Layer Controls State
+  // OSIRIS Floating Layer State Controls
+  const [layers, setLayers] = useState<OSIRISLayerState>({
+    maritime: true,
+    sdk_air: true,
+    cctv: true,
+    live_news: true,
+    earthquakes: true,
+    cables: true,
+    day_night: false,
+  });
+
   const [showLabels, setShowLabels] = useState(true);
-  const [showSites, setShowSites] = useState(true);
   const [showIncidents, setShowIncidents] = useState(true);
-  const [showCCTV, setShowCCTV] = useState(true);
-  const [showOSINT, setShowOSINT] = useState(true);
-  const [layerMenuOpen, setLayerMenuOpen] = useState(false);
+  const [showSites, setShowSites] = useState(true);
 
   const [evidenceOpen, setEvidenceOpen] = useState(false);
   const [mapInstance, setMapInstance] = useState<L.Map | null>(null);
 
   const { push } = useToast();
+
+  const handleToggleLayer = (layerKey: keyof OSIRISLayerState) => {
+    setLayers((prev) => ({
+      ...prev,
+      [layerKey]: !prev[layerKey],
+    }));
+  };
 
   // Load CCTV feeds & OSINT telemetry
   useEffect(() => {
@@ -232,7 +249,7 @@ export const SpatialMap: React.FC<SpatialMapProps> = ({
           setCctvFeeds(cctvRes.data);
         }
 
-        // Fetch OSINT Spatial Tracking
+        // Fetch OSINT Spatial Tracking (Maritime, Flights, Earthquakes)
         const osintRes = await apiFetch(
           `/osint/spatial?lat=${queryCenter[0]}&lng=${queryCenter[1]}&radius_meters=${radiusKm * 1000}`
         ).catch(() => null);
@@ -411,7 +428,7 @@ export const SpatialMap: React.FC<SpatialMapProps> = ({
           })}
 
         {/* CCTV Camera Feeds Layer */}
-        {showCCTV &&
+        {layers.cctv &&
           cctvFeeds.map((feed: any, idx: number) => {
             const props = feed.properties || feed;
             const geom = feed.geometry || props.location;
@@ -451,37 +468,45 @@ export const SpatialMap: React.FC<SpatialMapProps> = ({
             );
           })}
 
-        {/* OSINT Flight & Vessel Telemetry Layer */}
-        {showOSINT &&
-          osintLogs.map((log: any, idx: number) => {
-            const lat = log.latitude || log.lat;
-            const lng = log.longitude || log.lng;
-            if (!lat || !lng) return null;
+        {/* Live OSIRIS Telemetry (Aircraft, Maritime Vessels, Seismic Earthquakes) */}
+        {osintLogs.map((log: any, idx: number) => {
+          const lat = log.latitude || log.lat;
+          const lng = log.longitude || log.lng;
+          if (!lat || !lng) return null;
 
-            return (
-              <Marker
-                key={log.id || `osint-${idx}`}
-                position={[lat, lng]}
-                icon={createOsintMarker(log.target_type)}
-              >
-                <Popup className="dark-popup">
-                  <div className="text-xs text-slate-200 font-sans">
-                    <strong className="text-purple-300 font-mono">
-                      {log.target_type || 'TARGET'}: {log.identifier || log.callsign || log.name}
-                    </strong>
-                    <br />
-                    <span className="text-[10px] text-slate-400 font-mono">
-                      Lat: {lat?.toFixed(4)}, Lng: {lng?.toFixed(4)}
-                    </span>
-                    <br />
-                    <span className="text-[10px] text-emerald-400">
-                      {log.altitude_m ? `Alt: ${log.altitude_m}m | ` : ''}Speed: {log.velocity_mps ? `${log.velocity_mps} m/s` : 'N/A'}
-                    </span>
-                  </div>
-                </Popup>
-              </Marker>
-            );
-          })}
+          const targetType = log.target_type || 'MARITIME';
+          const isAir = targetType === 'AIRCRAFT' || targetType === 'flight' || targetType === 'sdk_air';
+          const isMaritime = targetType === 'MARITIME' || targetType === 'vessel' || targetType === 'maritime';
+          const isSeismic = targetType === 'earthquakes' || targetType === 'SEISMIC';
+
+          if (isAir && !layers.sdk_air) return null;
+          if (isMaritime && !layers.maritime) return null;
+          if (isSeismic && !layers.earthquakes) return null;
+
+          return (
+            <Marker
+              key={log.id || `osint-${idx}`}
+              position={[lat, lng]}
+              icon={createOsintMarker(targetType)}
+            >
+              <Popup className="dark-popup">
+                <div className="text-xs text-slate-200 font-sans">
+                  <strong className="text-purple-300 font-mono">
+                    {targetType}: {log.identifier || log.callsign || log.name || 'TARGET'}
+                  </strong>
+                  <br />
+                  <span className="text-[10px] text-slate-400 font-mono">
+                    Lat: {lat?.toFixed(4)}, Lng: {lng?.toFixed(4)}
+                  </span>
+                  <br />
+                  <span className="text-[10px] text-emerald-400">
+                    {log.altitude_m ? `Alt: ${log.altitude_m}m | ` : ''}Speed: {log.velocity_mps ? `${log.velocity_mps} m/s` : 'N/A'}
+                  </span>
+                </div>
+              </Popup>
+            </Marker>
+          );
+        })}
       </MapContainer>
 
       {/* Map Controls */}
@@ -501,72 +526,11 @@ export const SpatialMap: React.FC<SpatialMapProps> = ({
           <Minus className="h-4 w-4" />
         </button>
 
-        <div className="relative">
-          <button
-            onClick={() => setLayerMenuOpen((prev) => !prev)}
-            aria-label="Toggle map layers"
-            className={`glass flex h-9 w-9 items-center justify-center rounded-xl transition-colors hover:text-white ${
-              layerMenuOpen ? 'border-emerald-400/45 text-emerald-300' : 'text-slate-200'
-            }`}
-          >
-            <Layers className="h-4 w-4" />
-          </button>
-
-          <AnimatePresence>
-            {layerMenuOpen && (
-              <motion.div
-                initial={{ opacity: 0, x: -10 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -10 }}
-                className="glass-strong absolute top-0 left-11 z-[1010] w-52 rounded-xl p-3 shadow-xl"
-              >
-                <div className="mb-2 flex items-center justify-between border-b border-white/[0.08] pb-1.5">
-                  <span className="text-[10px] font-bold tracking-wider text-slate-400 uppercase">Map Layers</span>
-                  <button onClick={() => setLayerMenuOpen(false)} className="text-slate-500 hover:text-white">
-                    <X className="h-3 w-3" />
-                  </button>
-                </div>
-                <div className="space-y-1.5 text-xs text-slate-200">
-                  <button
-                    onClick={() => setShowLabels((v) => !v)}
-                    className="flex w-full items-center justify-between rounded-md px-2 py-1 hover:bg-white/5"
-                  >
-                    <span>Labels & Roads</span>
-                    {showLabels && <Check className="h-3.5 w-3.5 text-emerald-400" />}
-                  </button>
-                  <button
-                    onClick={() => setShowIncidents((v) => !v)}
-                    className="flex w-full items-center justify-between rounded-md px-2 py-1 hover:bg-white/5"
-                  >
-                    <span>Incidents & Areas</span>
-                    {showIncidents && <Check className="h-3.5 w-3.5 text-emerald-400" />}
-                  </button>
-                  <button
-                    onClick={() => setShowSites((v) => !v)}
-                    className="flex w-full items-center justify-between rounded-md px-2 py-1 hover:bg-white/5"
-                  >
-                    <span>Sampling Sites</span>
-                    {showSites && <Check className="h-3.5 w-3.5 text-emerald-400" />}
-                  </button>
-                  <button
-                    onClick={() => setShowCCTV((v) => !v)}
-                    className="flex w-full items-center justify-between rounded-md px-2 py-1 hover:bg-white/5"
-                  >
-                    <span className="flex items-center gap-1.5"><Camera className="w-3.5 h-3.5 text-sky-400" /> CCTV Streams</span>
-                    {showCCTV && <Check className="h-3.5 w-3.5 text-emerald-400" />}
-                  </button>
-                  <button
-                    onClick={() => setShowOSINT((v) => !v)}
-                    className="flex w-full items-center justify-between rounded-md px-2 py-1 hover:bg-white/5"
-                  >
-                    <span className="flex items-center gap-1.5"><Activity className="w-3.5 h-3.5 text-purple-400" /> OSINT Telemetry</span>
-                    {showOSINT && <Check className="h-3.5 w-3.5 text-emerald-400" />}
-                  </button>
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </div>
+        {/* Floating OSIRIS Live Layers Menu Selector */}
+        <OSIRISLayerSelector
+          layers={layers}
+          onToggleLayer={handleToggleLayer}
+        />
 
         <button
           onClick={handleRecenter}
@@ -578,7 +542,7 @@ export const SpatialMap: React.FC<SpatialMapProps> = ({
       </div>
 
       {/* Spatial Radius Control Bar */}
-      <div className="glass absolute top-4 left-16 z-[1000] flex items-center gap-2 rounded-xl px-3 py-2 text-xs text-slate-200">
+      <div className="glass absolute top-4 left-48 z-[1000] flex items-center gap-2 rounded-xl px-3 py-2 text-xs text-slate-200">
         <Target className="h-4 w-4 text-cyan-400" />
         <span>Radius:</span>
         {[2, 5, 10].map((r) => (
@@ -607,7 +571,7 @@ export const SpatialMap: React.FC<SpatialMapProps> = ({
         </ul>
       </div>
 
-      {/* CCTV Stream Video Overlay Modal */}
+      {/* CCTV Stream Preview Overlay Modal */}
       <AnimatePresence>
         {activeCctv && (
           <motion.div
@@ -651,7 +615,7 @@ export const SpatialMap: React.FC<SpatialMapProps> = ({
                 ) : null}
                 <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center text-slate-400 bg-night-950/60 pointer-events-none">
                   <Camera className="w-10 h-10 text-sky-400 animate-pulse mb-2" />
-                  <p className="text-xs font-mono text-slate-200 font-semibold">Live Video Feed Stream Active</p>
+                  <p className="text-xs font-mono text-slate-200 font-semibold">Live Video Stream Feed Active</p>
                   <p className="text-[11px] text-slate-400 mt-1 font-mono truncate max-w-md">
                     {activeCctv.stream_url || 'rtsp://stream.efif.internal/cctv-001'}
                   </p>

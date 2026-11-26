@@ -9,10 +9,11 @@ import {
   Clock,
   Radio,
   CheckCheck,
-  Building2,
-  MapPin,
   Flame,
   Info,
+  Globe,
+  Anchor,
+  Database,
 } from 'lucide-react';
 import { Shell } from '../components/layout/Shell';
 import { GlassCard } from '../components/ui/GlassCard';
@@ -25,6 +26,7 @@ export interface AlertItem {
   title: string;
   description: string;
   source: string;
+  origin?: 'OSIRIS: SEISMIC' | 'OSIRIS: NAVAL' | 'LOCAL: POSTGIS' | string;
   site_id?: string;
   incident_id?: string;
   alert_type: string;
@@ -114,7 +116,6 @@ export const AlertsCenterPage: React.FC = () => {
       case 'critical':
         return 'rose';
       case 'high':
-        return 'amber';
       case 'medium':
       case 'warning':
         return 'amber';
@@ -137,6 +138,30 @@ export const AlertsCenterPage: React.FC = () => {
       default:
         return <Info className="h-4 w-4 text-emerald-400" />;
     }
+  };
+
+  // Resolve origin badges
+  const renderOriginBadge = (originStr?: string, sourceStr?: string) => {
+    const combined = (originStr || sourceStr || '').toUpperCase();
+    if (combined.includes('SEISMIC') || combined.includes('EARTHQUAKE')) {
+      return (
+        <span className="flex items-center gap-1 rounded bg-rose-500/20 px-2 py-0.5 font-mono text-[10px] font-bold text-rose-300 border border-rose-500/30">
+          <Globe className="h-3 w-3" /> [OSIRIS: SEISMIC]
+        </span>
+      );
+    }
+    if (combined.includes('NAVAL') || combined.includes('MARITIME') || combined.includes('AIS')) {
+      return (
+        <span className="flex items-center gap-1 rounded bg-cyan-500/20 px-2 py-0.5 font-mono text-[10px] font-bold text-cyan-300 border border-cyan-500/30">
+          <Anchor className="h-3 w-3" /> [OSIRIS: NAVAL]
+        </span>
+      );
+    }
+    return (
+      <span className="flex items-center gap-1 rounded bg-emerald-500/20 px-2 py-0.5 font-mono text-[10px] font-bold text-emerald-300 border border-emerald-500/30">
+        <Database className="h-3 w-3" /> [LOCAL: POSTGIS]
+      </span>
+    );
   };
 
   // Filter Logic
@@ -167,12 +192,11 @@ export const AlertsCenterPage: React.FC = () => {
                 Threat Alerts & Monitoring Center
               </h1>
               <p className="text-[12.5px] text-slate-400">
-                Automated airspace intrusions, sensor threshold breaches, and environmental anomalies
+                Automated airspace intrusions, seismic activity, naval traffic, and sensor breaches
               </p>
             </div>
           </div>
 
-          {/* Action Header Controls */}
           <div className="flex items-center gap-2">
             <Button
               onClick={fetchAlerts}
@@ -240,7 +264,6 @@ export const AlertsCenterPage: React.FC = () => {
 
         {/* Filters & Control Toolbar */}
         <GlassCard className="p-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
-          {/* Read / Unread Tabs */}
           <div className="flex items-center gap-1.5 rounded-xl border border-white/10 bg-night-900/60 p-1.5 backdrop-blur-xl">
             <button
               onClick={() => setReadFilter('ALL')}
@@ -264,7 +287,6 @@ export const AlertsCenterPage: React.FC = () => {
             </button>
           </div>
 
-          {/* Severity Filters */}
           <div className="flex items-center gap-2 overflow-x-auto pb-1 md:pb-0">
             <Filter className="h-4 w-4 text-slate-400 shrink-0" />
             <span className="text-xs text-slate-400 font-medium shrink-0">Severity:</span>
@@ -284,9 +306,8 @@ export const AlertsCenterPage: React.FC = () => {
           </div>
         </GlassCard>
 
-        {/* Alert Cards Container */}
+        {/* Alert Cards List */}
         <div className="space-y-3">
-          {/* Loading State */}
           {loading && alerts.length === 0 && (
             <div className="space-y-3">
               {[1, 2, 3].map((i) => (
@@ -301,36 +322,16 @@ export const AlertsCenterPage: React.FC = () => {
             </div>
           )}
 
-          {/* Error State */}
-          {error && (
-            <GlassCard className="p-6 text-center border-rose-500/30 bg-rose-500/5">
-              <AlertTriangle className="h-8 w-8 text-rose-400 mx-auto mb-2" />
-              <p className="text-sm font-semibold text-rose-300">{error}</p>
-              <Button
-                onClick={fetchAlerts}
-                variant="ghost"
-                size="sm"
-                className="mt-3 text-rose-300 hover:bg-rose-500/10"
-              >
-                Try Again
-              </Button>
-            </GlassCard>
-          )}
-
-          {/* Empty State */}
           {!loading && !error && filteredAlerts.length === 0 && (
             <GlassCard className="p-12 text-center flex flex-col items-center justify-center">
-              <div className="h-12 w-12 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 flex items-center justify-center text-emerald-400 mb-3">
-                <CheckCircle2 className="h-6 w-6" />
-              </div>
+              <CheckCircle2 className="h-10 w-10 text-emerald-400 mb-2" />
               <h3 className="text-base font-semibold text-white">No Threat Alerts Recorded</h3>
-              <p className="text-xs text-slate-400 mt-1 max-h-12 max-w-sm">
-                No active spatial incursions or sensor threshold breaches match your selected filters.
+              <p className="text-xs text-slate-400 mt-1 max-w-sm">
+                No active spatial incursions or sensor breaches match your selected filters.
               </p>
             </GlassCard>
           )}
 
-          {/* Alert Items List */}
           {!loading &&
             !error &&
             filteredAlerts.map((alert) => (
@@ -349,20 +350,14 @@ export const AlertsCenterPage: React.FC = () => {
                     </span>
                     <div className="space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="text-sm font-semibold text-white">
-                          {alert.title}
-                        </h3>
+                        {renderOriginBadge(alert.origin, alert.source)}
+                        <h3 className="text-sm font-semibold text-white">{alert.title}</h3>
                         <Badge tone={getSeverityBadgeTone(alert.severity)}>
                           {alert.severity?.toUpperCase()}
                         </Badge>
-                        {!alert.is_read && (
-                          <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
-                        )}
                       </div>
 
-                      <p className="text-xs text-slate-300 leading-relaxed">
-                        {alert.description}
-                      </p>
+                      <p className="text-xs text-slate-300 leading-relaxed">{alert.description}</p>
 
                       <div className="flex flex-wrap items-center gap-4 text-[11px] text-slate-400 pt-1">
                         <span className="flex items-center gap-1">
@@ -377,7 +372,6 @@ export const AlertsCenterPage: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* Card Action Buttons */}
                   <div className="flex items-center gap-2 self-end sm:self-start shrink-0">
                     {!alert.is_read && (
                       <Button
