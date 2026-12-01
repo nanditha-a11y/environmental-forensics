@@ -169,6 +169,9 @@ npm run dev
 | GET    | `/api/reports/:incident_id`     | Generate AI-synthesized forensic report & risk score         |
 | GET    | `/api/reports/:incident_id/pdf` | Export a court-ready A4 PDF report with embedded map         |
 | GET    | `/api/alerts`                   | List automated threat detector & seismic/naval alerts        |
+
+## Off campus code
+AXXTQ3
  
 ---
  
